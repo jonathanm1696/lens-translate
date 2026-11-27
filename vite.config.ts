@@ -41,7 +41,11 @@ function tesseractAssets(): Plugin {
   };
 }
 
+// GitHub Pages project site: https://jonathanm1696.github.io/lens-translate/
+const pagesBase = '/lens-translate/';
+
 export default defineConfig({
+  base: pagesBase,
   plugins: [
     react(),
     tailwindcss(),
@@ -51,28 +55,28 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'icons/apple-touch-icon.png', 'samples/cafe-sign-ja.png'],
       manifest: {
-        id: '/',
+        id: pagesBase,
         name: 'Lens Translate',
         short_name: 'Lens',
         description: 'Point your camera at text and read it in English.',
         theme_color: '#09090b',
         background_color: '#09090b',
         display: 'standalone',
-        start_url: '/',
-        scope: '/',
+        start_url: pagesBase,
+        scope: pagesBase,
         lang: 'en',
         categories: ['utilities', 'photo'],
         icons: [
-          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: `${pagesBase}icons/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: `${pagesBase}icons/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: `${pagesBase}icons/icon-maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
         clientsClaim: true,
         skipWaiting: true,
-        navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/tesseract/, /^\/samples/],
+        navigateFallback: `${pagesBase}index.html`,
+        navigateFallbackDenylist: [/\/tesseract\//, /\/samples\//],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         globIgnores: ['**/tesseract-core/**'],

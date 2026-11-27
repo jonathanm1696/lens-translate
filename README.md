@@ -18,7 +18,7 @@ npm run preview
 
 Production preview: [http://127.0.0.1:43187](http://127.0.0.1:43187)
 
-The static build is the `dist/` folder. Upload that folder to any static host. Serve it from the root of the host, over HTTPS, or the camera and the service worker will not work. `http://localhost` is treated as secure for local development.
+The static build is the `dist/` folder. The published site is a GitHub Pages project at `https://jonathanm1696.github.io/lens-translate/`, so the Vite `base` is `/lens-translate/`. Pushing `main` runs `.github/workflows/pages.yml`, which builds and deploys `dist/` with GitHub Actions. Serve that folder over HTTPS. `http://localhost` is treated as secure for local development; `npm run preview` serves it at `http://127.0.0.1:43187/lens-translate/`.
 
 On an iPhone, open the site in Safari, tap Share, then Add to Home Screen. The camera works from that icon. Android Chrome can install it from the browser menu, or from the download icon in the app.
 

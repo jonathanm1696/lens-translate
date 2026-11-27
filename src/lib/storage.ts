@@ -1,4 +1,5 @@
 export type ProviderId = 'mymemory' | 'libretranslate' | 'deepl' | 'google';
+export type CloudOcrId = 'off' | 'ocrspace' | 'vision';
 
 export interface Settings {
   sourceLang: string;
@@ -8,6 +9,9 @@ export interface Settings {
   libreKey: string;
   deeplKey: string;
   googleKey: string;
+  cloudOcr: CloudOcrId;
+  ocrSpaceKey: string;
+  visionKey: string;
 }
 
 export const defaultSettings: Settings = {
@@ -18,6 +22,9 @@ export const defaultSettings: Settings = {
   libreKey: '',
   deeplKey: '',
   googleKey: '',
+  cloudOcr: 'off',
+  ocrSpaceKey: '',
+  visionKey: '',
 };
 
 const KEY = 'lens-translate-settings-v1';
@@ -32,6 +39,7 @@ export function loadSettings(): Settings {
       ...defaultSettings,
       ...parsed,
       provider,
+      cloudOcr: isCloud(parsed.cloudOcr) ? parsed.cloudOcr : defaultSettings.cloudOcr,
       sourceLang: typeof parsed.sourceLang === 'string' ? parsed.sourceLang : defaultSettings.sourceLang,
     };
   } catch {
@@ -45,4 +53,8 @@ export function saveSettings(settings: Settings): void {
 
 function isProvider(value: unknown): value is ProviderId {
   return value === 'mymemory' || value === 'libretranslate' || value === 'deepl' || value === 'google';
+}
+
+function isCloud(value: unknown): value is CloudOcrId {
+  return value === 'off' || value === 'ocrspace' || value === 'vision';
 }

@@ -138,6 +138,7 @@ export default function App() {
             ? `${Math.round(ctx.current.roi.x)}:${Math.round(ctx.current.roi.w)}`
             : 'full',
           keepPrevious: true,
+          thorough: false,
         });
       }
       if (stopped) return;
@@ -151,6 +152,7 @@ export default function App() {
     };
   }, [mode, continuous, settings.sourceLang, roiKey, grabVideo, run, invalidate, cancel]);
 
+  const cloudKey = `${settings.cloudOcr}|${settings.ocrSpaceKey}|${settings.visionKey}`;
   useEffect(() => {
     if ((mode !== 'upload' && mode !== 'frozen') || sourceSize.w < 2) return;
     let stopped = false;
@@ -164,13 +166,14 @@ export default function App() {
         psm: ctx.current.roi ? '6' : '11',
         roiKey,
         keepPrevious: false,
+        thorough: true,
       });
     })();
     return () => {
       stopped = true;
       cancel();
     };
-  }, [mode, stillUrl, sourceSize.w, sourceSize.h, roiKey, settings.sourceLang, grabStill, run, cancel]);
+  }, [mode, stillUrl, sourceSize.w, sourceSize.h, roiKey, settings.sourceLang, cloudKey, grabStill, run, cancel]);
 
   const providerKey = `${settings.provider}|${settings.deeplKey}|${settings.googleKey}|${settings.libreUrl}|${settings.libreKey}|${settings.mymemoryEmail}`;
   const providerBoot = useRef(true);
@@ -289,6 +292,7 @@ export default function App() {
                   psm: ctx.current.roi ? '6' : '11',
                   roiKey,
                   keepPrevious: false,
+                  thorough: true,
                 });
               });
             }
@@ -351,6 +355,7 @@ export default function App() {
                 psm: ctx.current.roi ? '6' : '11',
                 roiKey,
                 keepPrevious: false,
+                thorough: true,
               });
             });
           }}

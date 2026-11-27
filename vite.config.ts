@@ -76,10 +76,10 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: true,
         navigateFallback: `${pagesBase}index.html`,
-        navigateFallbackDenylist: [/\/tesseract\//, /\/samples\//],
+        navigateFallbackDenylist: [/\/tesseract\//, /\/samples\//, /\/ocr\//, /\/ort\//],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
-        globIgnores: ['**/tesseract-core/**'],
+        globIgnores: ['**/tesseract-core/**', '**/ocr/**', '**/ort/**'],
         runtimeCaching: [
           {
             urlPattern: /\/tesseract-core\/.+/i,
@@ -87,6 +87,15 @@ export default defineConfig({
             options: {
               cacheName: 'tesseract-core',
               expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /\/ocr\/.+|\.wasm$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'scene-reader',
+              expiration: { maxEntries: 6, maxAgeSeconds: 60 * 60 * 24 * 365 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },

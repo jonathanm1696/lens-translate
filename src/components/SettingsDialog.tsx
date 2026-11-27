@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { LANGUAGES } from '../lib/languages.ts';
 import { isIos, isStandalone } from '../lib/platform.ts';
-import type { ProviderId, Settings } from '../lib/storage.ts';
+import type { CloudOcrId, ProviderId, Settings } from '../lib/storage.ts';
 import { TRANSLATORS } from '../lib/translate.ts';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog.tsx';
 
@@ -24,7 +24,7 @@ export function SettingsDialog({
       <DialogContent>
         <DialogTitle>Settings</DialogTitle>
         <DialogDescription>
-          Language choice and API keys stay in this browser. Nothing is sent except the text you translate.
+          Language choice and API keys stay in this browser. Translation sends only the words that were read. A cloud reader, if you turn one on, also sends the photo.
         </DialogDescription>
         <div className="mt-5 grid gap-4">
           <Field label="Source language">
@@ -97,8 +97,37 @@ export function SettingsDialog({
               onChange={(googleKey) => onChange({ ...settings, googleKey })}
             />
           )}
+          <Field label="Cloud reader, optional">
+            <select
+              className="field"
+              data-testid="cloud-ocr-select"
+              value={settings.cloudOcr}
+              onChange={(event) => onChange({ ...settings, cloudOcr: event.target.value as CloudOcrId })}
+            >
+              <option value="off">Off</option>
+              <option value="ocrspace">OCR.space</option>
+              <option value="vision">Google Cloud Vision</option>
+            </select>
+            <p className="text-sm leading-relaxed text-muted">
+              Used only when the on-device reader finds little or nothing. The photo is sent to that service, and the key stays on this phone.
+            </p>
+          </Field>
+          {settings.cloudOcr === 'ocrspace' && (
+            <SecretField
+              label="OCR.space API key"
+              value={settings.ocrSpaceKey}
+              onChange={(ocrSpaceKey) => onChange({ ...settings, ocrSpaceKey })}
+            />
+          )}
+          {settings.cloudOcr === 'vision' && (
+            <SecretField
+              label="Google Cloud Vision key"
+              value={settings.visionKey}
+              onChange={(visionKey) => onChange({ ...settings, visionKey })}
+            />
+          )}
           <div className="rounded-2xl bg-white/5 px-4 py-3 text-sm leading-relaxed text-muted">
-            Reading happens on this phone with Tesseract. The first time you use a language it downloads that pack (Japanese is about 2 MB) and keeps it here.
+            Everyday reading stays on this phone. A hard, colorful sign can download a sharper on-device model and its runtime (about 30 MB) once and keep them here. Language packs download once too.
             {' '}
             {!isStandalone() && (
               <button type="button" className="text-mint underline" onClick={onInstall}>

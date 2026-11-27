@@ -22,13 +22,16 @@ let queue: Promise<unknown> = Promise.resolve();
 let compatCore = false;
 let progressHandler: (status: string, progress: number) => void = () => {};
 
-const MIN_CONFIDENCE = 45;
+const STRICT_CONFIDENCE = 45;
+const PARTIAL_CONFIDENCE = 18;
+
+export type PageMode = '5' | '6' | '11' | '12';
 
 export function onOcrProgress(handler: (status: string, progress: number) => void) {
   progressHandler = handler;
 }
 
-export function recognizeImage(blob: Blob, lang: string, psm: '6' | '11'): Promise<OcrOutcome> {
+export function recognizeImage(blob: Blob, lang: string, psm: PageMode): Promise<OcrOutcome> {
   return enqueue(() => recognizeQueued(blob, lang, psm));
 }
 
@@ -39,7 +42,7 @@ export async function terminateOcr(): Promise<void> {
   if (current) await current.terminate();
 }
 
-async function recognizeQueued(blob: Blob, lang: string, psm: '6' | '11'): Promise<OcrOutcome> {
+async function recognizeQueued(blob: Blob, lang: string, psm: PageMode): Promise<OcrOutcome> {
   try {
     return await runRecognize(blob, lang, psm);
   } catch (error) {
@@ -52,10 +55,17 @@ async function recognizeQueued(blob: Blob, lang: string, psm: '6' | '11'): Promi
   }
 }
 
-async function runRecognize(blob: Blob, lang: string, psm: '6' | '11'): Promise<OcrOutcome> {
+const PAGE_MODE: Record<PageMode, Tesseract.PSM> = {
+  5: Tesseract.PSM.SINGLE_BLOCK_VERT_TEXT,
+  6: Tesseract.PSM.SINGLE_BLOCK,
+  11: Tesseract.PSM.SPARSE_TEXT,
+  12: Tesseract.PSM.SPARSE_TEXT_OSD,
+};
+
+async function runRecognize(blob: Blob, lang: string, psm: PageMode): Promise<OcrOutcome> {
   const engine = await ensureWorker(lang);
   await engine.setParameters({
-    tessedit_pageseg_mode: psm === '6' ? Tesseract.PSM.SINGLE_BLOCK : Tesseract.PSM.SPARSE_TEXT,
+    tessedit_pageseg_mode: PAGE_MODE[psm],
     preserve_interword_spaces: '0',
     user_defined_dpi: '300',
   });
@@ -100,20 +110,10 @@ function asset(path: string): string {
 }
 
 function toOutcome(data: Tesseract.Page): OcrOutcome {
-  const lines: OcrLine[] = [];
-  for (const block of data.blocks ?? []) {
-    for (const paragraph of block.paragraphs ?? []) {
-      for (const line of paragraph.lines ?? []) {
-        const text = tidyOcrText(line.text || '');
-        if (!text || !readableText(text) || line.confidence < MIN_CONFIDENCE) continue;
-        lines.push({
-          text,
-          confidence: line.confidence,
-          bbox: line.bbox,
-        });
-      }
-    }
-  }
+  const strict = collectLines(data, STRICT_CONFIDENCE);
+  // A confident read stays as it is. If nothing cleared that bar, keep a partial
+  // so a stylized sign still shows the words that were actually found.
+  const lines = strict.length > 0 ? strict : collectLines(data, PARTIAL_CONFIDENCE);
   if (lines.length > 0) {
     const mean = lines.reduce((sum, line) => sum + line.confidence, 0) / lines.length;
     return {
@@ -123,10 +123,28 @@ function toOutcome(data: Tesseract.Page): OcrOutcome {
     };
   }
   const fallback = tidyOcrText(data.text || '');
-  if (fallback && readableText(fallback) && data.confidence >= 55) {
+  if (fallback && readableText(fallback) && data.confidence >= 25) {
     return { text: fallback, lines: [], meanConfidence: data.confidence };
   }
   return { text: '', lines: [], meanConfidence: data.confidence || 0 };
+}
+
+function collectLines(data: Tesseract.Page, minConfidence: number): OcrLine[] {
+  const lines: OcrLine[] = [];
+  for (const block of data.blocks ?? []) {
+    for (const paragraph of block.paragraphs ?? []) {
+      for (const line of paragraph.lines ?? []) {
+        const text = tidyOcrText(line.text || '');
+        if (!text || !readableText(text) || line.confidence < minConfidence) continue;
+        lines.push({
+          text,
+          confidence: line.confidence,
+          bbox: line.bbox,
+        });
+      }
+    }
+  }
+  return lines;
 }
 
 export function ocrErrorMessage(error: unknown): string {

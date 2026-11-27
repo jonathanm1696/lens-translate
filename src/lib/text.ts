@@ -30,6 +30,25 @@ export function readableText(text: string): boolean {
   return /[\p{L}\p{N}]/u.test(text);
 }
 
+export function countJapanese(text: string): number {
+  return (text.match(/[\u3040-\u30ff\p{Script=Han}]/gu) ?? []).length;
+}
+
+/** Higher means a more useful reading. Japanese letters count more than stray Latin. */
+export function readingScore(text: string, confidence: number): number {
+  const japanese = countJapanese(text);
+  const letters = (text.match(/\p{L}/gu) ?? []).length;
+  return (japanese * 1.5 + Math.max(0, letters - japanese)) * Math.max(0, confidence) / 100;
+}
+
+export function isStrongReading(text: string, confidence: number): boolean {
+  const japanese = countJapanese(text);
+  const letters = (text.match(/\p{L}/gu) ?? []).length;
+  if (japanese >= 8 && confidence >= 55) return true;
+  if (letters >= 14 && confidence >= 62 && japanese === 0) return true;
+  return false;
+}
+
 export function looksJapanese(text: string, confidence: number): boolean {
   const kana = (text.match(/[\u3040-\u30ff]/g) ?? []).length;
   const han = (text.match(/\p{Script=Han}/gu) ?? []).length;

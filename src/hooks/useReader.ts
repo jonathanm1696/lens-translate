@@ -3,9 +3,10 @@ import type { Mapping, Rect } from '../lib/geometry.ts';
 import { mapOcrBox } from '../lib/geometry.ts';
 import { isoFor, labelFor } from '../lib/languages.ts';
 import { fingerprintDistance } from '../lib/frame.ts';
-import { ocrErrorMessage, onOcrProgress, recognizeImage, type OcrOutcome } from '../lib/ocr.ts';
+import { ocrErrorMessage, onOcrProgress, type OcrOutcome } from '../lib/ocr.ts';
+import { readPass } from '../lib/read.ts';
 import type { Settings } from '../lib/storage.ts';
-import { looksJapanese, looksLatin, looksVertical, normalizeText } from '../lib/text.ts';
+import { countJapanese, looksJapanese, looksLatin, looksVertical, normalizeText } from '../lib/text.ts';
 import { TranslationError, translateText } from '../lib/translate.ts';
 
 export interface MappedLine {
@@ -22,6 +23,8 @@ export interface RunRequest {
   psm: '6' | '11';
   roiKey: string;
   keepPrevious: boolean;
+  /** Still photos can spend longer on contrast variants and the scene reader. */
+  thorough?: boolean;
 }
 
 interface Cache {
@@ -232,29 +235,39 @@ async function readWithLanguage(
   setStatus: (value: string) => void,
   setDetected: (value: string | null) => void,
 ): Promise<{ lang: string; outcome: OcrOutcome }> {
+  const read = (lang: string, thorough: boolean) => readPass({
+    blob: input.blob,
+    lang,
+    psm: input.psm,
+    thorough,
+    settings: input.settings,
+    stale,
+    onStatus: setStatus,
+  });
+
   if (input.sourceLang !== 'auto') {
     setStatus(`Reading ${labelFor(input.sourceLang)}…`);
-    const outcome = await recognizeImage(input.blob, input.sourceLang, input.psm);
+    const outcome = await read(input.sourceLang, input.thorough ?? false);
     return { lang: input.sourceLang, outcome };
   }
 
   if (locked.current) {
     setStatus(`Reading ${labelFor(locked.current)}…`);
-    const outcome = await recognizeImage(input.blob, locked.current, input.psm);
+    const outcome = await read(locked.current, input.thorough ?? false);
     return { lang: locked.current, outcome };
   }
 
   setStatus('Reading Japanese…');
-  const japanese = await recognizeImage(input.blob, 'jpn', input.psm);
+  const japanese = await read('jpn', input.thorough ?? false);
   if (stale()) return { lang: 'jpn', outcome: japanese };
-  if (japanese.text && looksJapanese(japanese.text, japanese.meanConfidence)) {
+  if (japanese.text && (looksJapanese(japanese.text, japanese.meanConfidence) || countJapanese(japanese.text) >= 4)) {
     locked.current = 'jpn';
     setDetected('jpn');
     return { lang: 'jpn', outcome: japanese };
   }
 
   setStatus('Reading Latin script…');
-  const latin = await recognizeImage(input.blob, 'eng', input.psm);
+  const latin = await read('eng', false);
   if (stale()) return { lang: 'eng', outcome: latin };
   if (latin.text && looksLatin(latin.text)) {
     locked.current = 'eng';

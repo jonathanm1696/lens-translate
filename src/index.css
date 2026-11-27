@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-ink: #09090b;
+  --color-panel: #161618;
+  --color-paper: #f4efe6;
+  --color-muted: #b7b1a6;
+  --color-mint: #b6f2d2;
+  --color-amber: #e7b15a;
+  --color-danger: #ffb4a8;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background: #09090b;
+  color: #f4efe6;
+}
+
+html {
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: #b6f2d2;
+  color: #09090b;
+}
+
+.field {
+  height: 3rem;
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(244, 239, 230, 0.16);
+  background: #09090b;
+  padding-inline: 0.85rem;
+  font-size: 16px;
+  color: #f4efe6;
+}
+
+.field:focus {
+  outline: 2px solid #b6f2d2;
+  outline-offset: 1px;
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(244, 239, 230, 0.35) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-safe\:animate-pulse {
+    animation: none;
+  }
+}
